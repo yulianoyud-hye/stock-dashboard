@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Update</title>
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--tx:#0f172a;--mu:#64748b;--ac:#4f46e5;--dk:#0f172a}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:1440px;margin:auto;padding:24px}
+.box{background:var(--card);border-radius:16px;box-shadow:0 6px 20px #0f172a12;padding:16px}
+input,select{font:inherit;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;background:#fff;color:var(--tx)}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:30px;padding:10px 20px;background:var(--dk);color:#fff}
+.chip{background:#fff;color:var(--ac);box-shadow:0 2px 8px #0f172a14}.chip.on{background:var(--ac);color:#fff}
+.top{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.top label{display:grid;gap:4px;font-size:12px;color:var(--mu);flex:1 1 180px}
+h1{font-size:34px;margin:18px 0 0}#sub{color:var(--mu);font-weight:600}
+.wrap{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;align-items:start}
+aside h3{font-size:14px;margin:18px 0 8px}aside label{display:block;margin:7px 0}
+.head{display:flex;justify-content:space-between;align-items:center}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.kpi .box{border-left:4px solid var(--c)}.kpi small{color:var(--mu);font-weight:700;text-transform:uppercase}
+.kpi b{display:block;font-size:28px;margin:6px 0}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.card{display:flex;flex-direction:column;gap:10px}
+.meta{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mu)}
+.card h4{margin:0;font-size:16px;flex:1}
+.badge{border-radius:20px;padding:4px 10px;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}
+.ok{background:#16a34a}.low{background:#f59e0b}.out{background:#dc2626}
+.qty{display:flex;justify-content:space-between;align-items:end;color:var(--mu)}
+.qty b{display:block;font-size:32px;color:var(--tx)}.qty div+div{text-align:right}.qty div+div b{font-size:20px}
+.qty .red{color:#dc2626}
+.pills span{display:inline-block;background:#f1f5f9;border-radius:20px;padding:4px 10px;margin:0 4px 4px 0;font-size:12px}
+.center{text-align:center;margin:20px}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px;border-bottom:1px solid #eef2f7}th{color:var(--mu)}
+#login{max-width:340px;margin:15vh auto;display:grid;gap:10px}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}main{padding:12px}}
+</style></head><body><main>
+<form id="login" class="box"><h2>Dashboard Stok</h2><input id="pw" type="password" placeholder="Password" required><button>Masuk</button><div id="msg"></div></form>
+<div id="app" hidden>
+<div class="box top">
+<label>Cari<input id="q" type="search" placeholder="Sub design, deskripsi, size"></label>
+<label>Brand<select id="brand"></select></label>
+<label>Item Type<select id="type"></select></label>
+<label style="flex:0;white-space:nowrap">Stok menipis / habis<input id="need" type="checkbox"></label>
+</div>
+<h1>Stock Update</h1><p id="sub"></p>
+<div class="wrap">
+<aside class="box"><div class="head"><h2>Filters</h2><button id="reset" class="chip">Reset</button></div>
+<h3>Status Stok</h3><div id="f-level"></div>
+<h3>Status Produk</h3><div id="f-status"></div>
+<h3>Channel</h3><div id="f-channel"></div></aside>
+<div>
+<div class="kpi" id="kpi"></div>
+<div class="chips"><button class="chip" data-s="low">Stok Terendah</button><button class="chip" data-s="high">Stok Tertinggi</button><button class="chip" id="count"></button></div>
+<div class="cards" id="cards"></div>
+<div class="center"><button id="more"></button></div>
+<div class="box tbl"><h2>Semua item</h2><table><thead><tr><th>Brand</th><th>Channel</th><th>Status</th><th>Sub Design</th><th>Description</th><th>Item Size</th><th>Qty OnHand</th><th>Qty Available</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="center"><button id="moreRows"></button></div></div>
+</div></div></div>
+</main><script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2});
+const LOW=5;
+const LV={ok:'Tersedia',low:'Menipis',out:'Habis'};
+const level=i=>i.avail<=0?'out':i.avail<=LOW?'low':'ok';
+let items=[],pass='',sort='',nCard=9,nRow=50;
+const uniq=k=>[...new Set(items.map(i=>i[k]))].filter(Boolean).sort();
+const checked=id=>[...$(id).querySelectorAll(':checked')].map(x=>x.value);
+function boxes(id,vals,label=v=>v){
+  const on=checked(id);
+  $(id).innerHTML=vals.map(v=>`<label><input type="checkbox" value="${esc(v)}" ${on.includes(v)?'checked':''}> ${esc(label(v))}</label>`).join('');
+}
+function options(id,vals,all){
+  const v=$(id).value;
+  $(id).innerHTML=`<option value="">${all}</option>`+vals.map(x=>`<option>${esc(x)}</option>`).join('');
+  $(id).value=v;
+}
+async function load(){
+  try{
+    const r=await fetch('/api/stock',{headers:{'x-password':pass}});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error);
+    items=d.items;
+    options('brand',uniq('brand'),'Semua brand');
+    options('type',uniq('type'),'Semua item type');
+    boxes('f-level',Object.keys(LV),v=>LV[v]);
+    boxes('f-status',uniq('status'));
+    boxes('f-channel',uniq('channel'));
+    $('sub').dataset.file=`${d.file} · diubah ${new Date(d.modified).toLocaleString('id-ID')}`;
+    $('login').hidden=true;$('app').hidden=false;
+    render();
+  }catch(e){
+    const m='Gagal memuat: '+e.message;
+    $('msg').textContent=m;$('sub').textContent=m;
+  }
+}
+function render(){
+  const q=$('q').value.toLowerCase(),b=$('brand').value,t=$('type').value;
+  const lv=checked('f-level'),st=checked('f-status'),ch=checked('f-channel');
+  const list=items.filter(i=>(!b||i.brand===b)&&(!t||i.type===t)&&(!$('need').checked||level(i)!=='ok')
+    &&(!lv.length||lv.includes(level(i)))&&(!st.length||st.includes(i.status))&&(!ch.length||ch.includes(i.channel))
+    &&`${i.design} ${i.desc} ${i.size}`.toLowerCase().includes(q));
+  list.sort((x,y)=>sort==='low'?x.avail-y.avail:sort==='high'?y.avail-x.avail:x.brand.localeCompare(y.brand)||x.design.localeCompare(y.design));
+  const sum=k=>list.reduce((a,i)=>a+i[k],0);
+  $('sub').textContent=`${num(items.length)} item dari ${uniq('brand').length} brand · ${$('sub').dataset.file}`;
+  $('kpi').innerHTML=[['Total Qty OnHand',sum('onhand'),'Semua satuan digabung','#4f46e5'],
+    ['Total Qty Available',sum('avail'),'Siap dipakai','#16a34a'],
+    ['Item Menipis',list.filter(i=>level(i)==='low').length,`Available 1 s.d. ${LOW}`,'#f59e0b'],
+    ['Item Habis',list.filter(i=>level(i)==='out').length,'Available 0','#dc2626']]
+    .map(([a,v,c,col])=>`<div class="box" style="--c:${col}"><small>${a}</small><b>${num(v)}</b>${c}</div>`).join('');
+  $('count').textContent=`${num(list.length)} item cocok`;
+  document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x.dataset.s===sort));
+  $('cards').innerHTML=list.slice(0,nCard).map(i=>{const l=level(i);return `<article class="box card">
+<div class="meta"><span>${esc(i.brand)} · ${esc(i.type)}</span><span class="badge ${l}">${LV[l]}</span></div>
+<h4>${esc(i.design)}</h4><div>${esc(i.desc)}</div>
+<div class="qty"><div><b class="${l==='ok'?'':'red'}">${num(i.avail)}</b>Qty Available</div><div><b>${num(i.onhand)}</b>Qty OnHand</div></div>
+<div class="pills">${[i.size,i.uom,i.channel,i.status].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div></article>`}).join('');
+  $('rows').innerHTML=list.slice(0,nRow).map(i=>`<tr>${[i.brand,i.channel,i.status,i.design,i.desc,i.size,`${num(i.onhand)} ${i.uom}`,`${num(i.avail)} ${i.uom}`].map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+  for(const [id,n] of [['more',nCard],['moreRows',nRow]]){
+    $(id).hidden=list.length<=n;$(id).textContent=`Tampilkan lagi (${num(list.length-n)} lagi)`;
+  }
+}
+const redo=()=>{nCard=9;nRow=50;render()};
+$('login').onsubmit=e=>{e.preventDefault();pass=$('pw').value;load()};
+$('app').oninput=redo;
+document.querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{sort=sort===x.dataset.s?'':x.dataset.s;redo()});
+$('reset').onclick=()=>{$('app').querySelectorAll('input,select').forEach(x=>{x.type==='checkbox'?x.checked=false:x.value=''});sort='';redo()};
+$('more').onclick=()=>{nCard+=9;render()};
+$('moreRows').onclick=()=>{nRow+=100;render()};
+setInterval(()=>{if(!$('app').hidden&&!document.hidden)load()},60000);
+</script></body></html>
