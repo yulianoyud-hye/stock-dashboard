@@ -43,6 +43,8 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid #eef2f7}th{color:var(
 <label>Cari<input id="q" type="search" placeholder="Sub design, deskripsi, size"></label>
 <label>Brand<select id="brand"></select></label>
 <label>Item Type<select id="type"></select></label>
+<label>Channel<select id="channel"></select></label>
+<label>Status<select id="status"></select></label>
 <label style="flex:0;white-space:nowrap">Stok menipis / habis<input id="need" type="checkbox"></label>
 </div>
 <h1>Stock Update</h1><p id="sub"></p>
@@ -86,6 +88,8 @@ async function load(){
     items=d.items;
     options('brand',uniq('brand'),'Semua brand');
     options('type',uniq('type'),'Semua item type');
+    options('channel',uniq('channel'),'Semua channel');
+    options('status',uniq('status'),'Semua status');
     boxes('f-level',Object.keys(LV),v=>LV[v]);
     boxes('f-status',uniq('status'));
     boxes('f-channel',uniq('channel'));
@@ -98,9 +102,9 @@ async function load(){
   }
 }
 function render(){
-  const q=$('q').value.toLowerCase(),b=$('brand').value,t=$('type').value;
+  const q=$('q').value.toLowerCase(),b=$('brand').value,t=$('type').value,c=$('channel').value,s=$('status').value;
   const lv=checked('f-level'),st=checked('f-status'),ch=checked('f-channel');
-  const list=items.filter(i=>(!b||i.brand===b)&&(!t||i.type===t)&&(!$('need').checked||level(i)!=='ok')
+  const list=items.filter(i=>(!b||i.brand===b)&&(!t||i.type===t)&&(!c||i.channel===c)&&(!s||i.status===s)&&(!$('need').checked||level(i)!=='ok')
     &&(!lv.length||lv.includes(level(i)))&&(!st.length||st.includes(i.status))&&(!ch.length||ch.includes(i.channel))
     &&`${i.design} ${i.desc} ${i.size}`.toLowerCase().includes(q));
   list.sort((x,y)=>sort==='low'?x.avail-y.avail:sort==='high'?y.avail-x.avail:x.brand.localeCompare(y.brand)||x.design.localeCompare(y.design));
