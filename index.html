@@ -58,7 +58,7 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid #eef2f7}th{color:var(
 <div class="chips"><button class="chip" data-s="low">Stok Terendah</button><button class="chip" data-s="high">Stok Tertinggi</button><button class="chip" id="count"></button></div>
 <div class="cards" id="cards"></div>
 <div class="center"><button id="more"></button></div>
-<div class="box tbl"><h2>Semua item</h2><table><thead><tr><th>Brand</th><th>Channel</th><th>Status</th><th>Sub Design</th><th>Description</th><th>Item Size</th><th>Qty OnHand</th><th>Qty Available</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="box tbl"><h2>Semua item</h2><table><thead><tr><th>Brand</th><th>Item Type</th><th>Channel</th><th>Status</th><th>Sub Design</th><th>Description</th><th>Item Size</th><th>Qty OnHand</th><th>Qty Available</th></tr></thead><tbody id="rows"></tbody></table>
 <div class="center"><button id="moreRows"></button></div></div>
 </div></div></div>
 </main><script>
@@ -122,7 +122,7 @@ function render(){
 <h4>${esc(i.design)}</h4><div>${esc(i.desc)}</div>
 <div class="qty"><div><b class="${l==='ok'?'':'red'}">${num(i.avail)}</b>Qty Available</div><div><b>${num(i.onhand)}</b>Qty OnHand</div></div>
 <div class="pills">${[i.size,i.uom,i.channel,i.status].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div></article>`}).join('');
-  $('rows').innerHTML=list.slice(0,nRow).map(i=>`<tr>${[i.brand,i.channel,i.status,i.design,i.desc,i.size,`${num(i.onhand)} ${i.uom}`,`${num(i.avail)} ${i.uom}`].map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('');
+  $('rows').innerHTML=list.slice(0,nRow).map(i=>`<tr>${[i.brand,i.type,i.channel,i.status,i.design,i.desc,i.size,`${num(i.onhand)} ${i.uom}`,`${num(i.avail)} ${i.uom}`].map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('');
   for(const [id,n] of [['more',nCard],['moreRows',nRow]]){
     $(id).hidden=list.length<=n;$(id).textContent=`Tampilkan lagi (${num(list.length-n)} lagi)`;
   }
